@@ -1,0 +1,16 @@
+# Facultatif : éclairage des autres claviers et souris ROCCAT et Turtle Beach.
+#
+# L'application n'enregistre rien dans ces appareils : elle leur envoie des
+# couleurs, puis leur rend la lumière. Personne ne les a encore essayés avec elle.
+#
+# Attention : avec cette règle, tout programme lancé dans votre session peut
+# ouvrir ces mêmes interfaces. Sur un clavier, l'interface lumineuse peut aussi
+# annoncer l'état des touches. Sur une souris, ce sont ses mouvements et ses clics.
+#
+# Claviers : réglages (01) et lumière (03, ou 04), jamais la frappe normale (00).
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="1e7d", ENV{ID_MODEL_ID}=="311a|3167|307a|3098|2fee|2f4e|2ee2|2f09|314c|3124|69a0", ENV{ID_USB_INTERFACE_NUM}=="01|03", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="1e7d", ENV{ID_MODEL_ID}=="303e", ENV{ID_USB_INTERFACE_NUM}=="01", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="10f5", ENV{ID_MODEL_ID}=="501b|5023", ENV{ID_USB_INTERFACE_NUM}=="01|03", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="10f5", ENV{ID_MODEL_ID}=="5001", ENV{ID_USB_INTERFACE_NUM}=="01|04", TAG+="uaccess"
+# Souris : toutes les interfaces, car celle des réglages change d'un modèle à l'autre.
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="1e7d", ENV{ID_MODEL_ID}=="2de6|2de1|2c88|2c8b|2e27|2e2c|2dd2|2dd7|2d00|2d5c|2cf1|2cf2|2cf3", TAG+="uaccess"

@@ -1,0 +1,174 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  check:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig-dev libfreetype-dev libudev-dev libwayland-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            target
+          key: check-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: check-${{ runner.os }}-
+      - name: Toolchain
+        run: rustup toolchain install
+      - name: Format
+        run: cargo fmt --check
+      - name: Lints
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --locked --no-fail-fast
+
+  linux:
+    name: Linux
+    # The oldest Ubuntu on offer: the program also runs on the newer ones.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig-dev libfreetype-dev libudev-dev libwayland-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            target
+          key: build-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: build-${{ runner.os }}-
+      - name: Toolchain
+        run: rustup toolchain install
+      - name: Build
+        run: cargo build --release --locked
+      - name: Package
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          name="swarm-light-rust-$version-linux-x64"
+          mkdir -p "dist/$name"
+          strip -o "dist/$name/peripheriques-linux" target/release/peripheriques-linux
+          cp README.md README.fr.md LICENSE-MIT LICENSE-APACHE "dist/$name/"
+          cp -r packaging/linux "dist/$name/udev"
+          tar -C dist -czf "$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: "*.tar.gz"
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            target
+          key: build-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: build-${{ runner.os }}-
+      - name: Toolchain
+        run: rustup toolchain install
+      - name: Build
+        run: cargo build --release --locked
+      - name: The window opens
+        shell: pwsh
+        run: |
+          $app = Start-Process target/release/peripheriques-linux.exe -PassThru
+          Start-Sleep 12
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+          $image.Save("$pwd/window.png")
+          $app.Refresh()
+          if ($app.HasExited) { throw "The application stopped with code $($app.ExitCode)" }
+          if ($app.MainWindowHandle -eq 0) { throw "No window appeared" }
+          $app.CloseMainWindow() | Out-Null
+          if (-not $app.WaitForExit(15000)) { throw "The application did not close" }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-window
+          path: window.png
+          retention-days: 7
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          $name = "swarm-light-rust-$version-windows-x64"
+          New-Item -ItemType Directory "dist/$name" | Out-Null
+          Copy-Item target/release/peripheriques-linux.exe "dist/$name/Peripheriques.exe"
+          Copy-Item README.md, README.fr.md, LICENSE-MIT, LICENSE-APACHE "dist/$name/"
+          Compress-Archive "dist/$name" "$name.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: "*.zip"
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          pattern: "{linux,windows}"
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)" = "$TAG"
+          cd files
+          sha256sum *.tar.gz *.zip > SHA256SUMS
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+            --notes-file "$GITHUB_WORKSPACE/.github/release-notes.md" *.tar.gz *.zip SHA256SUMS

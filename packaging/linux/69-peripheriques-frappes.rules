@@ -1,0 +1,9 @@
+# Facultatif : effets « à la frappe » et sons de frappe du Vulcan Pro.
+#
+# ATTENTION : avec cette règle, TOUT programme lancé dans votre session peut lire
+# ce que vous tapez, mots de passe compris. L'application, elle, n'en garde rien.
+# Retirez ce fichier si vous n'utilisez pas ces effets.
+#
+# Vulcan Pro, interfaces 00 et 02 : frappe normale et touches multiples.
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="1e7d", ENV{ID_MODEL_ID}=="30f7", ENV{ID_USB_INTERFACE_NUM}=="00", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="1e7d", ENV{ID_MODEL_ID}=="30f7", ENV{ID_USB_INTERFACE_NUM}=="02", TAG+="uaccess"

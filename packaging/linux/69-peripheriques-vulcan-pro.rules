@@ -1,0 +1,4 @@
+# Optional. Run after the persistent hidraw rules have imported USB properties,
+# before 73-seat-late.rules adds the active-seat ACL. No chmod or input-group access.
+# Full-size Vulcan Pro, control interface only (not the boot keyboard interface).
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="1e7d", ENV{ID_MODEL_ID}=="30f7", ENV{ID_USB_INTERFACE_NUM}=="01", TAG+="uaccess"

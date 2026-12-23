@@ -1,0 +1,8 @@
+# Facultatif : seulement pour installer un microprogramme dans la Kone II.
+# Retirez ce fichier ensuite. Tant qu'il est là, tout programme lancé dans votre
+# session peut aussi réécrire la mémoire de la souris.
+#
+# Kone II, interface 01 : passage en mode de mise à jour.
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="10f5", ENV{ID_MODEL_ID}=="5008", ENV{ID_USB_INTERFACE_NUM}=="01", TAG+="uaccess"
+# La même souris dans son chargeur, sous l'identité de Holtek.
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="04d9", ENV{ID_MODEL_ID}=="a2bd", TAG+="uaccess"

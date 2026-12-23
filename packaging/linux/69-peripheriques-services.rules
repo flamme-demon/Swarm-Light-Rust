@@ -1,0 +1,9 @@
+# Facultatif : les réglages, profils et macros n'en ont pas besoin. À installer
+# seulement pour les boutons « Ouvrir… » de la souris et l'Easy-Shift[+] partagé.
+#
+# Attention : cette interface porte aussi les touches et raccourcis affectés aux
+# boutons de la souris. Avec cette règle, tout programme lancé dans votre session
+# peut les lire, pas seulement celui-ci.
+#
+# Kone II, interface 02.
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="10f5", ENV{ID_MODEL_ID}=="5008", ENV{ID_USB_INTERFACE_NUM}=="02", TAG+="uaccess"

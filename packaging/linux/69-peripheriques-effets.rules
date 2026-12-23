@@ -1,0 +1,11 @@
+# Facultatif : effets lumineux du Vulcan Pro calculés par l'ordinateur.
+#
+# Le clavier ne sait afficher seul que « Fixe » et « Vague ». Les autres effets
+# lui sont envoyés image par image, comme le faisait Swarm. « Fondu à la frappe »
+# et « Onde à la frappe » ont aussi besoin de 69-peripheriques-frappes.rules.
+#
+# Attention : cette interface annonce aussi un rapport d'état des touches. Avec
+# cette règle, tout programme lancé dans votre session peut la lire.
+#
+# Vulcan Pro, interface 03.
+SUBSYSTEM=="hidraw", ENV{ID_BUS}=="usb", ENV{ID_VENDOR_ID}=="1e7d", ENV{ID_MODEL_ID}=="30f7", ENV{ID_USB_INTERFACE_NUM}=="03", TAG+="uaccess"
